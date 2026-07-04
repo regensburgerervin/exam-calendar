@@ -25,4 +25,9 @@ public class InstitutionController {
     public List<FacultyResponse> getFacultiesByUniversityId(@RequestParam Long universityId) {
         return institutionService.getFacultiesByUniversityId(universityId);
     }
+
+    @GetMapping("/departments")
+    public List<DepartmentResponse> getDepartmentsByFacultyId(@RequestParam Long facultyId) {
+        return institutionService.getDepartmentsByFacultyId(facultyId);
+    }
 }

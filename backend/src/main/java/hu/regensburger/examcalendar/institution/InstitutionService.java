@@ -8,10 +8,12 @@ import java.util.List;
 public class InstitutionService {
     private final UniversityRepository universityRepository;
     private final FacultyRepository facultyRepository;
+    private final DepartmentRepository departmentRepository;
 
-    public InstitutionService(UniversityRepository universityRepository, FacultyRepository facultyRepository) {
+    public InstitutionService(UniversityRepository universityRepository, FacultyRepository facultyRepository, DepartmentRepository departmentRepository) {
         this.universityRepository = universityRepository;
         this.facultyRepository = facultyRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     public List<UniversityResponse> getAllUniversities() {
@@ -25,6 +27,13 @@ public class InstitutionService {
         return facultyRepository.findByUniversity_Id(universityId)
                 .stream()
                 .map(this::toFacultyResponse)
+                .toList();
+    }
+
+    public List<DepartmentResponse> getDepartmentsByFacultyId(Long facultyId) {
+        return departmentRepository.findByFaculty_Id(facultyId)
+                .stream()
+                .map(this::toDepartmentResponse)
                 .toList();
     }
 
@@ -42,6 +51,15 @@ public class InstitutionService {
                 faculty.getUniversity().getId(),
                 faculty.getName(),
                 faculty.getShortName()
+        );
+    }
+
+    private DepartmentResponse toDepartmentResponse(Department department) {
+        return new DepartmentResponse(
+                department.getId(),
+                department.getFaculty().getId(),
+                department.getName(),
+                department.getShortName()
         );
     }
 }

@@ -49,7 +49,7 @@ public class Department {
         return faculty;
     }
 
-    public String name() {
+    public String getName() {
         return name;
     }
 
