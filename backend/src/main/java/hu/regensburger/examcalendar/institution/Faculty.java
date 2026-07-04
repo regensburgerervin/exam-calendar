@@ -41,6 +41,10 @@ public class Faculty {
         this.shortName = shortName;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public University getUniversity() {
         return university;
     }
