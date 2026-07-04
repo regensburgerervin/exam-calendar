@@ -13,7 +13,7 @@ import jakarta.persistence.*;
         )
     }
 )
-public class Program {
+public class StudyProgram {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,20 +30,26 @@ public class Program {
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "level", nullable = false, length = 255)
-    private String level;
+    private ProgramLevel level;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "language", nullable = false, length = 255)
-    private String language;
+    private ProgramLanguage language;
 
-    protected Program() {
+    protected StudyProgram() {
     }
 
-    public Program(Faculty faculty, String name, String level, String language) {
+    public StudyProgram(Faculty faculty, String name, ProgramLevel level, ProgramLanguage language) {
         this.faculty = faculty;
         this.name = name;
         this.level = level;
         this.language = language;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public Faculty getFaculty() {
@@ -52,5 +58,13 @@ public class Program {
 
     public String getName() {
         return name;
+    }
+
+    public ProgramLevel getLevel() {
+        return level;
+    }
+
+    public ProgramLanguage getLanguage() {
+        return language;
     }
 }

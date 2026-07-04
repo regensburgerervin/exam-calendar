@@ -1,4 +1,6 @@
 package hu.regensburger.examcalendar.program;
 
-public interface CurriculumRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CurriculumRepository extends JpaRepository<Curriculum, Long> {
 }
