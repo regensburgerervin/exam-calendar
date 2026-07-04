@@ -20,4 +20,9 @@ public class ProgramCatalogController {
     public List<ProgramResponse> getProgramsByFacultyId(@RequestParam Long facultyId) {
         return programCatalogService.getProgramsByFacultyId(facultyId);
     }
+
+    @GetMapping("/curricula")
+    public List<CurriculumResponse> getCurriculumsByStudyProgramId(@RequestParam Long studyProgramId) {
+        return programCatalogService.getCurriculumsByStudyProgramId(studyProgramId);
+    }
 }
