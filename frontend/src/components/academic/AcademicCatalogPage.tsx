@@ -7,6 +7,7 @@ import {
   getProgramsByFaculty,
   getUniversities,
 } from "../../api/academicCatalogApi";
+import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
 import {
   type CurriculumSubjectGroupResponse,
   type CurriculumResponse,
@@ -14,23 +15,12 @@ import {
   type ProgramResponse,
   type UniversityResponse,
 } from "../../types/academicCatalog";
+import type { AssessmentEventType } from "../../types/academicEnums";
+import type { AssessmentEventResponse } from "../../types/assessmentEvent";
+
+import AssessmentEventSection from "./AssessmentEventSection";
 
 import "./AcademicCatalogPage.css";
-import type { AssessmentEventResponse } from "../../types/assessmentEvent";
-import type { AssessmentEventType } from "../../types/academicEnums";
-import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
-
-const assessmentEventTypeOptions: {
-  type: AssessmentEventType;
-  label: string;
-}[] = [
-  { type: "FINAL_EXAM", label: "Final exams" },
-  { type: "MIDTERM", label: "Midterms" },
-  { type: "MIDTERM_RETAKE", label: "Retakes" },
-  { type: "MIDTERM_SECOND_RETAKE", label: "Second retakes" },
-  { type: "ASSIGNMENT_DEADLINE", label: "Assignment deadlines" },
-  { type: "OTHER", label: "Other events" },
-];
 
 const defaultSelectedEventTypes: AssessmentEventType[] = [
   "MIDTERM",
@@ -559,7 +549,7 @@ function AcademicCatalogPage() {
             </label>
 
             {isLoadingCurricula && (
-              <p className="academic-page__status">Loading programs...</p>
+              <p className="academic-page__status">Loading curricula...</p>
             )}
 
             {curriculumErrorMessage !== null && (
@@ -636,6 +626,7 @@ function AcademicCatalogPage() {
                         ))}
                       </select>
                     </div>
+
                     <div className="academic-page__field">
                       <label
                         className="academic-page__label"
@@ -660,6 +651,7 @@ function AcademicCatalogPage() {
                       </select>
                     </div>
                   </div>
+
                   <div className="academic-page__subject-layout">
                     <section className="academic-page__subject-column">
                       <h2>Available subjects</h2>
@@ -695,6 +687,7 @@ function AcademicCatalogPage() {
                         </div>
                       )}
                     </section>
+
                     <section className="academic-page__subject-column">
                       <h2>Selected subjects</h2>
 
@@ -728,104 +721,15 @@ function AcademicCatalogPage() {
                       )}
                     </section>
                   </div>
-                  {selectedSubjectIds.length > 0 && (
-                    <section className="academic-page__events">
-                      <div className="academic-page__events-header">
-                        <h2>Assessment events</h2>
-                        <p>
-                          Choose which event types should be included for your
-                          selected subjects.
-                        </p>
-                      </div>
 
-                      <div className="academic-page__event-options">
-                        {assessmentEventTypeOptions.map((option) => (
-                          <label
-                            key={option.type}
-                            className="academic-page__event-option"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedEventTypes.includes(option.type)}
-                              onChange={() =>
-                                handleEventTypeToggle(option.type)
-                              }
-                            />
-
-                            <span>{option.label}</span>
-                          </label>
-                        ))}
-                      </div>
-
-                      {isLoadingAssessmentEvents && (
-                        <p className="academic-page__status">
-                          Loading assessment events...
-                        </p>
-                      )}
-
-                      {assessmentEventErrorMessage !== null && (
-                        <p className="academic-page__error">
-                          {assessmentEventErrorMessage}
-                        </p>
-                      )}
-
-                      {!isLoadingAssessmentEvents &&
-                        assessmentEventErrorMessage === null &&
-                        visibleAssessmentEvents.length === 0 && (
-                          <p className="academic-page__status">
-                            No assessment events match the selected event types.
-                          </p>
-                        )}
-
-                      {!isLoadingAssessmentEvents &&
-                        assessmentEventErrorMessage === null &&
-                        visibleAssessmentEvents.length > 0 && (
-                          <div className="academic-page__event-list">
-                            {visibleAssessmentEvents.map((assessmentEvent) => (
-                              <article
-                                key={assessmentEvent.id}
-                                className="academic-page__event-card"
-                              >
-                                <div>
-                                  <h3 className="academic-page__event-title">
-                                    {assessmentEvent.subjectCode} -{" "}
-                                    {assessmentEvent.eventType}
-                                  </h3>
-
-                                  <p className="academic-page__event-subject">
-                                    {assessmentEvent.subjectName}
-                                  </p>
-                                </div>
-
-                                <div className="academic-page__event-meta">
-                                  <span>
-                                    Location: {assessmentEvent.location}
-                                  </span>
-
-                                  {assessmentEvent.endsAt !== null && (
-                                    <span>Ends: {assessmentEvent.endsAt}</span>
-                                  )}
-
-                                  {assessmentEvent.location !== null && (
-                                    <span>
-                                      Location: {assessmentEvent.location}
-                                    </span>
-                                  )}
-
-                                  {assessmentEvent.optional && (
-                                    <span>Optional event</span>
-                                  )}
-
-                                  {assessmentEvent.defaultIncluded && (
-                                    <span>Included by default</span>
-                                  )}
-                                </div>
-                              </article>
-                            ))}
-                          </div>
-                        )}
-                    </section>
-                  )}
+                  <AssessmentEventSection
+                    selectedSubjectCount={selectedSubjectIds.length}
+                    selectedEventTypes={selectedEventTypes}
+                    visibleAssessmentEvents={visibleAssessmentEvents}
+                    isLoadingAssessmentEvents={isLoadingAssessmentEvents}
+                    assessmentEventErrorMessage={assessmentEventErrorMessage}
+                    onEventTypeToggle={handleEventTypeToggle}
+                  />
                 </div>
               )}
           </section>
