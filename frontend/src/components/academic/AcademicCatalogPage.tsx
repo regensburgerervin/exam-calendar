@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { getFacultiesByUniversity, getProgramsByFaculty, getUniversities } from "../../api/academicCatalogApi";
-import type { FacultyResponse, ProgramResponse, UniversityResponse } from "../../types/academicCatalog";
+import { getCurriculaByProgram, getFacultiesByUniversity, getProgramsByFaculty, getUniversities } from "../../api/academicCatalogApi";
+import { type CurriculumResponse, type FacultyResponse, type ProgramResponse, type UniversityResponse } from "../../types/academicCatalog";
 
 import "./AcademicCatalogPage.css";
 
@@ -20,6 +20,11 @@ function AcademicCatalogPage() {
   const [selectedProgramId, setSelectedProgramId] = useState<number | null>(null);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState<boolean>(false);
   const [programErrorMessage, setProgramErrorMessage] = useState<string | null>(null);
+
+  const [curricula, setCurricula] = useState<CurriculumResponse[]>([]);
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState<number | null>(null);
+  const [isLoadingCurricula, setIsLoadingCurricula] = useState<boolean>(false);
+  const [curriculumErrorMessage, setCurriculumErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getUniversities()
@@ -82,6 +87,27 @@ function AcademicCatalogPage() {
       });
   }, [selectedFacultyId]);
 
+  useEffect(() => {
+    if (selectedProgramId === null) {
+      return;
+    }
+
+    getCurriculaByProgram(selectedProgramId)
+      .then((loadedCurricula) => {
+        setCurricula(loadedCurricula);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error) {
+          setCurriculumErrorMessage(error.message);
+        } else {
+          setCurriculumErrorMessage("Unknown error while loading curricula.");
+        }
+      })
+      .finally(() => {
+        setIsLoadingCurricula(false);
+      });
+  }, [selectedProgramId])
+
   function handleUniversityChange(
     event: React.ChangeEvent<HTMLSelectElement>,
   ): void {
@@ -123,12 +149,29 @@ function AcademicCatalogPage() {
   function handleProgramChange(event: React.ChangeEvent<HTMLSelectElement>): void {
     const value = event.target.value;
 
+    setSelectedCurriculumId(null);
+    setCurricula([]);
+    setCurriculumErrorMessage(null);
+
     if (value === "") {
       setSelectedProgramId(null);
+      setIsLoadingCurricula(false);
       return;
     }
 
+    setIsLoadingCurricula(true);
     setSelectedProgramId(Number(value));
+  }
+
+  function handleCurriculumChange(event: React.ChangeEvent<HTMLSelectElement>): void {
+    const value = event.target.value;
+
+    if (value === "") {
+      setSelectedCurriculumId(null);
+      return;
+    }
+
+    setSelectedCurriculumId(Number(value));
   }
 
     return (
@@ -239,7 +282,40 @@ function AcademicCatalogPage() {
               </select>
             )}
           </div>
-        )} 
+        )}
+
+        {selectedProgramId !== null && (
+          <div className="academic-page__field">
+            <label className="academic-page__label" htmlFor="curriculum-select">
+              Curriculum
+            </label>
+
+            {isLoadingCurricula && (
+              <p className="academic-page__status">Loading programs...</p>
+            )}
+
+            {curriculumErrorMessage !== null && (
+              <p className="academic-page__error">{curriculumErrorMessage}</p>
+            )}
+
+            {!isLoadingCurricula && curriculumErrorMessage === null && (
+              <select
+                id="curriculum-select"
+                className="academic-page__select"
+                value={selectedCurriculumId ?? ""}
+                onChange={handleCurriculumChange}
+              >
+                <option value="">Choose a curriculum</option>
+
+                {curricula.map((curriculum) => (
+                  <option key={curriculum.id} value={curriculum.id}>
+                    {curriculum.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
 
         {selectedUniversityId !== null && (
           <p className="academic-page__selection-preview">
@@ -256,6 +332,12 @@ function AcademicCatalogPage() {
         {selectedProgramId !== null && (
           <p className="academic-page__selection-preview">
             Selected program ID: {selectedProgramId}
+          </p>
+        )}
+
+        {selectedCurriculumId !== null && (
+          <p className="academic-page__selection-preview">
+            Selected curriculum ID: {selectedCurriculumId}
           </p>
         )}
       </section>
