@@ -1,6 +1,7 @@
 package hu.regensburger.examcalendar.institution;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -16,6 +17,7 @@ public class InstitutionService {
         this.departmentRepository = departmentRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<UniversityResponse> getAllUniversities() {
         return universityRepository.findAll()
                 .stream()
@@ -23,6 +25,7 @@ public class InstitutionService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<FacultyResponse> getFacultiesByUniversityId(Long universityId) {
         return facultyRepository.findByUniversity_Id(universityId)
                 .stream()
@@ -30,6 +33,7 @@ public class InstitutionService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<DepartmentResponse> getDepartmentsByFacultyId(Long facultyId) {
         return departmentRepository.findByFaculty_Id(facultyId)
                 .stream()
@@ -49,6 +53,7 @@ public class InstitutionService {
         return new FacultyResponse(
                 faculty.getId(),
                 faculty.getUniversity().getId(),
+                faculty.getUniversity().getShortName(),
                 faculty.getName(),
                 faculty.getShortName()
         );
@@ -58,6 +63,9 @@ public class InstitutionService {
         return new DepartmentResponse(
                 department.getId(),
                 department.getFaculty().getId(),
+                department.getFaculty().getShortName(),
+                department.getFaculty().getUniversity().getId(),
+                department.getFaculty().getUniversity().getShortName(),
                 department.getName(),
                 department.getShortName()
         );
