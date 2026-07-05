@@ -22,7 +22,7 @@ public class ProgramCatalogController {
     }
 
     @GetMapping("/curricula")
-    public List<CurriculumResponse> getCurriculumsByStudyProgramId(@RequestParam Long studyProgramId) {
-        return programCatalogService.getCurriculumsByStudyProgramId(studyProgramId);
+    public List<CurriculumResponse> getCurriculumsByProgramId(@RequestParam Long programId) {
+        return programCatalogService.getCurriculumsByStudyProgramId(programId);
     }
 }

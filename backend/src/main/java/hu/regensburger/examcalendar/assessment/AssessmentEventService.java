@@ -14,8 +14,8 @@ public class AssessmentEventService {
     }
 
     @Transactional(readOnly = true)
-    public List<AssessmentEventResponse> getAssessmentEventsBySubjectId(Long subjectId) {
-        return assessmentEventRepository.findBySubject_Id(subjectId)
+    public List<AssessmentEventResponse> getAssessmentEventsBySubjectIds(List<Long> subjectIds) {
+        return assessmentEventRepository.findBySubject_IdIn(subjectIds)
                 .stream()
                 .map(this::toAssessmentEventResponse)
                 .toList();

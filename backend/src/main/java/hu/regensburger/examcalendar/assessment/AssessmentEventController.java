@@ -17,7 +17,7 @@ public class AssessmentEventController {
     }
 
     @GetMapping("/assessment-events")
-    public List<AssessmentEventResponse> getAssessmentEventsBySubjectId(@RequestParam Long subjectId) {
-        return assessmentEventService.getAssessmentEventsBySubjectId(subjectId);
+    public List<AssessmentEventResponse> getAssessmentEventsBySubjectIds(@RequestParam List<Long> subjectIds) {
+        return assessmentEventService.getAssessmentEventsBySubjectIds(subjectIds);
     }
 }
