@@ -2,7 +2,7 @@ import type { ExamResponse, CreateExamRequest } from "../types/exam";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
-export async function getExams() : Promise<ExamResponse[]>{
+export async function getExams() : Promise<ExamResponse[]> {
     const url = `${apiBaseUrl}/api/exams`;
 
     const response = await fetch(url);
