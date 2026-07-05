@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { getCurriculaByProgram, getFacultiesByUniversity, getProgramsByFaculty, getUniversities } from "../../api/academicCatalogApi";
-import { type CurriculumResponse, type FacultyResponse, type ProgramResponse, type UniversityResponse } from "../../types/academicCatalog";
+import { getCurriculaByProgram, getCurriculumSubjectGroups, getFacultiesByUniversity, getProgramsByFaculty, getUniversities } from "../../api/academicCatalogApi";
+import { type CurriculumSubjectGroupResponse, type CurriculumResponse, type FacultyResponse, type ProgramResponse, type UniversityResponse } from "../../types/academicCatalog";
 
 import "./AcademicCatalogPage.css";
 
@@ -25,6 +25,56 @@ function AcademicCatalogPage() {
   const [selectedCurriculumId, setSelectedCurriculumId] = useState<number | null>(null);
   const [isLoadingCurricula, setIsLoadingCurricula] = useState<boolean>(false);
   const [curriculumErrorMessage, setCurriculumErrorMessage] = useState<string | null>(null);
+
+  const [subjectGroups, setSubjectGroups] = useState<CurriculumSubjectGroupResponse[]>([]);
+  const [isLoadingSubjectGroups, setIsLoadingSubjectGroups] = useState<boolean>(false);
+  const [subjectGroupErrorMessage, setSubjectGroupErrorMessage] = useState<string | null>(null);
+
+  const [activeRequirementGroupId, setActiveRequirementGroupId] = useState<number | null>(null);
+  const [selectedSemesterNumber, setSelectedSemesterNumber] = useState<number | null>(null);
+
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>([]);
+
+  const selectedCurriculum = curricula.find(
+    (curriculum) => curriculum.id === selectedCurriculumId
+  );
+
+  const semesterNumbers =
+    selectedCurriculum === undefined
+    ? []
+    : Array.from(
+      { length: selectedCurriculum.totalSemesters },
+      (_, index) => index + 1
+    );
+
+  const visibleSubjectGroups = subjectGroups.filter((group) => {
+    if (activeRequirementGroupId === null) {
+      return true;
+    }
+
+    return group.requirementGroupId === activeRequirementGroupId;
+  })
+
+  const subjectsFromVisibleGroups = visibleSubjectGroups.flatMap(
+    (group) => group.subjects
+  );
+
+  const semesterFilteredSubjects = subjectsFromVisibleGroups.filter((subject) => {
+    if (selectedSemesterNumber === null) {
+      return true;
+    }
+
+    return subject.recommendedSemester === selectedSemesterNumber;
+  })
+
+  const availableSubjects = semesterFilteredSubjects.filter(
+    (subject) => !selectedSubjectIds.includes(subject.subjectId)
+  );
+
+  const allSubjects = subjectGroups.flatMap((group) => group.subjects);
+  const selectedSubjects = allSubjects.filter((subject) =>
+    selectedSubjectIds.includes(subject.subjectId)
+  );
 
   useEffect(() => {
     getUniversities()
@@ -106,7 +156,28 @@ function AcademicCatalogPage() {
       .finally(() => {
         setIsLoadingCurricula(false);
       });
-  }, [selectedProgramId])
+  }, [selectedProgramId]);
+
+  useEffect(() => {
+    if (selectedCurriculumId === null) {
+      return;
+    }
+
+    getCurriculumSubjectGroups(selectedCurriculumId)
+      .then((loadedSubjectGroups) => {
+        setSubjectGroups(loadedSubjectGroups);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error) {
+          setSubjectGroupErrorMessage(error.message);
+        } else {
+          setSubjectGroupErrorMessage("Unknown error while loading subject groups.");
+        }
+      })
+      .finally(() => {
+        setIsLoadingSubjectGroups(false);
+      });
+  }, [selectedCurriculumId])
 
   function handleUniversityChange(
     event: React.ChangeEvent<HTMLSelectElement>,
@@ -166,12 +237,58 @@ function AcademicCatalogPage() {
   function handleCurriculumChange(event: React.ChangeEvent<HTMLSelectElement>): void {
     const value = event.target.value;
 
+    setSubjectGroups([]);
+    setSubjectGroupErrorMessage(null);
+    setActiveRequirementGroupId(null);
+    setSelectedSemesterNumber(null);
+    setSelectedSubjectIds([]);
+
     if (value === "") {
       setSelectedCurriculumId(null);
+      setIsLoadingSubjectGroups(false);
       return;
     }
 
     setSelectedCurriculumId(Number(value));
+    setIsLoadingSubjectGroups(true);
+  }
+
+  function handleRequirementGroupChange(event: React.ChangeEvent<HTMLSelectElement>): void {
+    const value = event.target.value;
+
+    if (value === "") {
+      setActiveRequirementGroupId(null);
+      return;
+    }
+
+    setActiveRequirementGroupId(Number(value));
+  }
+
+  function handleSemesterChange(event: React.ChangeEvent<HTMLSelectElement>): void {
+    const value = event.target.value;
+
+    if (value === "") {
+      setSelectedSemesterNumber(null);
+      return;
+    }
+
+    setSelectedSemesterNumber(Number(value));
+  }
+
+  function handleSubjectToggle(subjectId: number): void {
+    setSelectedSubjectIds((previousIds) => {
+      if (previousIds.includes(subjectId)) {
+        return previousIds.filter((id) => id !== subjectId);
+      }
+
+      return [...previousIds, subjectId];
+    });
+  }
+
+  function handleSubjectRemove(subjectId: number): void {
+    setSelectedSubjectIds((previousIds) => 
+      previousIds.filter((id) => id !== subjectId)
+    );
   }
 
     return (
@@ -315,6 +432,142 @@ function AcademicCatalogPage() {
               </select>
             )}
           </div>
+        )}
+
+        {selectedCurriculumId !== null && (
+          <section className="academic-page__subjects">
+            {isLoadingSubjectGroups && (
+              <p className="academic-page__status">Loading curriculum subjects...</p>
+            )}
+
+            {subjectGroupErrorMessage !== null && (
+              <p className="academic-page__error">{subjectGroupErrorMessage}</p>
+            )}
+
+            {!isLoadingSubjectGroups &&
+              subjectGroupErrorMessage === null &&
+              subjectGroups.length === 0 && (
+                <p className="academic-page__status">
+                  No subjects found for this curriculum.
+                </p>
+            )}
+
+            {!isLoadingSubjectGroups &&
+            subjectGroupErrorMessage === null &&
+            subjectGroups.length > 0 && (
+              <div className="academic-page__subject-selection">
+                <div className="academic-page__subject-filters">
+                  <div className="academic-page__field">
+                    <label
+                      className="academic-page__label"
+                      htmlFor="requirement-group-select"
+                    >
+                      Requirement group
+                    </label>
+
+                    <select
+                      id="requirement-group-select"
+                      className="academic-page__select"
+                      value={activeRequirementGroupId ?? ""}
+                      onChange={handleRequirementGroupChange}
+                    >
+                      <option value="">All requirement groups</option>
+
+                      {subjectGroups.map((group) => (
+                        <option key={group.requirementGroupId} value={group.requirementGroupId}>
+                          {group.requirementGroupName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="academic-page__field">
+                    <label className="academic-page__label" htmlFor="semester-select">
+                      Semester
+                    </label>
+
+                    <select
+                      id="semester-select"
+                      className="academic-page__select"
+                      value={selectedSemesterNumber ?? ""}
+                      onChange={handleSemesterChange}
+                    >
+                      <option value="">All semesters</option>
+
+                      {semesterNumbers.map((semesterNumber) => (
+                        <option key={semesterNumber} value={semesterNumber}>
+                          Semester {semesterNumber}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="academic-page__subject-layout">
+                  <section className="academic-page__subject-column">
+                    <h2>Available subjects</h2>
+
+                    {availableSubjects.length === 0 ? (
+                      <p className="academic-page__status">
+                        No available subjects match the current filters.
+                      </p>
+                    ) : (
+                      <div className="academic-page__subject-list">
+                        {availableSubjects.map((subject) => (
+                          <button
+                            key={subject.curriculumSubjectId}
+                            type="button"
+                            className="academic-page__subject-card"
+                            onClick={() => handleSubjectToggle(subject.subjectId)}
+                          >
+                            <span className="academic-page__subject-code">
+                              {subject.subjectCode}
+                            </span>
+                            
+                            <span className="academic-page__subject-name">
+                              {subject.subjectName}
+                            </span>
+
+                            <span className="academic-page__subject-meta">
+                              {subject.credits} credits  
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                  <section className="academic-page__subject-column">
+                    <h2>Selected subjects</h2>
+
+                    {selectedSubjects.length === 0 ? (
+                      <p className="academic-page__status">
+                        No subjects selected yet.
+                      </p>
+                    ) : (
+                      <div className="academic-page__subject-list">
+                        {selectedSubjects.map((subject) => (
+                          <div
+                            key={subject.curriculumSubjectId}
+                            className="academic-page__selected-subject"
+                          >
+                            <div>
+                              <strong>{subject.subjectCode}</strong>
+                              <p>{subject.subjectName}</p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSubjectRemove(subject.subjectId)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
+            )}
+          </section>
         )}
 
         {selectedUniversityId !== null && (
