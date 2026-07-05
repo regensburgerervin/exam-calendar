@@ -6,6 +6,7 @@ import type {
   ProgramResponse,
   UniversityResponse,
 } from "../../types/academicCatalog";
+import { formatProgramLanguage, formatProgramLevel } from "../../utils/academicFormatters";
 
 interface AcademicSelectionPanelProps {
   universities: UniversityResponse[];
@@ -157,7 +158,7 @@ function AcademicSelectionPanel({
 
               {programs.map((program) => (
                 <option key={program.id} value={program.id}>
-                  {program.level} - {program.name} - {program.language}
+                  {formatProgramLevel(program.level)} - {program.name} - {formatProgramLanguage(program.language)}
                 </option>
               ))}
             </select>

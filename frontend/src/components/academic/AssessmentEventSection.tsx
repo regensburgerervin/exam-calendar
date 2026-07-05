@@ -1,20 +1,15 @@
 import type { AssessmentEventType } from "../../types/academicEnums";
-import type { AssessmentEventResponse } from "../../types/assessmentEvent";
+import type { AssessmentEventResponse } from "../../types/assessmentEvent"
+import { formatAssessmentEventType, formatDateTime } from "../../utils/academicFormatters";
 
-interface AssessmentEventTypeOption {
-  type: AssessmentEventType;
-  label: string;
-}
-
-const assessmentEventTypeOptions: AssessmentEventTypeOption[] = [
-  { type: "FINAL_EXAM", label: "Final exams" },
-  { type: "MIDTERM", label: "Midterms" },
-  { type: "MIDTERM_RETAKE", label: "Retakes" },
-  { type: "MIDTERM_SECOND_RETAKE", label: "Second retakes" },
-  { type: "ASSIGNMENT_DEADLINE", label: "Assignment deadlines" },
-  { type: "OTHER", label: "Other events" },
+const assessmentEventTypeOptions: AssessmentEventType[] = [
+  "FINAL_EXAM",
+  "MIDTERM",
+  "MIDTERM_RETAKE",
+  "MIDTERM_SECOND_RETAKE",
+  "ASSIGNMENT_DEADLINE",
+  "OTHER",
 ];
-
 interface AssessmentEventSectionProps {
   selectedSubjectCount: number;
   selectedEventTypes: AssessmentEventType[];
@@ -48,14 +43,14 @@ function AssessmentEventSection({
 
       <div className="academic-page__event-options">
         {assessmentEventTypeOptions.map((option) => (
-          <label key={option.type} className="academic-page__event-option">
+          <label key={option} className="academic-page__event-option">
             <input
               type="checkbox"
-              checked={selectedEventTypes.includes(option.type)}
-              onChange={() => onEventTypeToggle(option.type)}
+              checked={selectedEventTypes.includes(option)}
+              onChange={() => onEventTypeToggle(option)}
             />
 
-            <span>{option.label}</span>
+            <span>{formatAssessmentEventType(option)}</span>
           </label>
         ))}
       </div>
@@ -87,7 +82,7 @@ function AssessmentEventSection({
               >
                 <div>
                   <h3 className="academic-page__event-title">
-                    {assessmentEvent.subjectCode} - {assessmentEvent.eventType}
+                    {assessmentEvent.subjectCode} - {formatAssessmentEventType(assessmentEvent.eventType)}
                   </h3>
 
                   <p className="academic-page__event-subject">
@@ -96,10 +91,10 @@ function AssessmentEventSection({
                 </div>
 
                 <div className="academic-page__event-meta">
-                  <span>Starts: {assessmentEvent.startsAt}</span>
+                  <span>Starts: {formatDateTime(assessmentEvent.startsAt)}</span>
 
                   {assessmentEvent.endsAt !== null && (
-                    <span>Ends: {assessmentEvent.endsAt}</span>
+                    <span>Ends: {formatDateTime(assessmentEvent.endsAt)}</span>
                   )}
 
                   {assessmentEvent.location !== null && (

@@ -4,6 +4,7 @@ import type {
   CurriculumSubjectGroupResponse,
   CurriculumSubjectItemResponse,
 } from "../../types/academicCatalog";
+import { formatRequirementGroupType, formatTeachingSemester } from "../../utils/academicFormatters";
 
 interface SubjectSelectionSectionProps {
   subjectGroups: CurriculumSubjectGroupResponse[];
@@ -106,14 +107,17 @@ function SubjectSelectionSection({
                       key={group.requirementGroupId}
                       value={group.requirementGroupId}
                     >
-                      {group.requirementGroupName}
+                      {formatRequirementGroupType(group.requirementGroupType)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="academic-page__field">
-                <label className="academic-page__label" htmlFor="semester-select">
+                <label
+                  className="academic-page__label"
+                  htmlFor="semester-select"
+                >
                   Semester
                 </label>
 
@@ -161,6 +165,10 @@ function SubjectSelectionSection({
 
                         <span className="academic-page__subject-meta">
                           {subject.credits} credits
+                          {subject.recommendedSemester !== null &&
+                            ` · Semester ${subject.recommendedSemester}`}
+                          {" · "}
+                          {formatTeachingSemester(subject.typicalSemester)}
                         </span>
                       </button>
                     ))}
@@ -172,7 +180,9 @@ function SubjectSelectionSection({
                 <h2>Selected subjects</h2>
 
                 {selectedSubjects.length === 0 ? (
-                  <p className="academic-page__status">No subjects selected yet.</p>
+                  <p className="academic-page__status">
+                    No subjects selected yet.
+                  </p>
                 ) : (
                   <div className="academic-page__subject-list">
                     {selectedSubjects.map((subject) => (
@@ -184,7 +194,13 @@ function SubjectSelectionSection({
                           <strong>{subject.subjectCode}</strong>
                           <p>{subject.subjectName}</p>
                         </div>
-
+                        <p className="academic-page__subject-meta">
+                          {subject.credits} credits
+                          {subject.recommendedSemester !== null &&
+                            ` · Semester ${subject.recommendedSemester}`}
+                          {" · "}
+                          {formatTeachingSemester(subject.typicalSemester)}
+                        </p>
                         <button
                           type="button"
                           onClick={() => onSubjectRemove(subject.subjectId)}
