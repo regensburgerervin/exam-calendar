@@ -1,78 +1,37 @@
 import type { CurriculumResponse, CurriculumSubjectGroupResponse, FacultyResponse, ProgramResponse, UniversityResponse } from "../types/academicCatalog";
-
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+import { fetchJson } from "./apiClient";
 
 export async function getUniversities(): Promise<UniversityResponse[]> {
-    const url = `${apiBaseUrl}/api/universities`;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(
-            `Failed to fetch universities. Backend responded with status: ${response.status}`
-        );
-    }
-
-    const data = await response.json();
-
-    return data as UniversityResponse[];
+    return fetchJson<UniversityResponse[]>(
+        "/api/universities",
+        "universities"
+    );
 }
 
 export async function getFacultiesByUniversity(universityId: number): Promise<FacultyResponse[]> {
-    const url = `${apiBaseUrl}/api/faculties?universityId=${universityId}`;
-    
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(
-            `Failed to fetch faculties. Backend responded with status: ${response.status}`
-        );
-    }
-
-    const data = await response.json();
-
-    return data as FacultyResponse[];
+    return fetchJson<FacultyResponse[]>(
+        `/api/faculties?universityId=${universityId}`,
+        "faculties"
+    );
 }
 
 export async function getProgramsByFaculty(facultyId: number): Promise<ProgramResponse[]> {
-    const url = `${apiBaseUrl}/api/programs?facultyId=${facultyId}`;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(
-            `Failed to fetch programs. Backend responded with status: ${response.status}`
-        );
-    }
-
-    const data = await response.json();
-
-    return data as ProgramResponse[];
+    return fetchJson<ProgramResponse[]>(
+        `/api/programs?facultyId=${facultyId}`,
+        "programs"
+    );
 }
 
 export async function getCurriculaByProgram(programId: number): Promise<CurriculumResponse[]> {
-    const url = `${apiBaseUrl}/api/curricula?programId=${programId}`;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(
-            `Failed to fetch curricula. Backend responded with status: ${response.status}`
-        );
-    }
-
-    const data = await response.json();
-
-    return data as CurriculumResponse[];
+    return fetchJson<CurriculumResponse[]>(
+        `/api/curricula?programId=${programId}`,
+        "curricula"
+    );
 }
 
 export async function getCurriculumSubjectGroups(curriculumId: number): Promise<CurriculumSubjectGroupResponse[]> {
-    const url = `${apiBaseUrl}/api/curricula/${curriculumId}/subjects`;
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(
-            `Failed to fetch curriculum subject groups. Backend responded with status: ${response.status}`
-        );
-    }
-
-    const data = await response.json();
-
-    return data as CurriculumSubjectGroupResponse[];
+    return fetchJson<CurriculumSubjectGroupResponse[]>(
+        `/api/curricula/${curriculumId}/subjects`,
+        "curriculum subject groups"
+    )
 }
