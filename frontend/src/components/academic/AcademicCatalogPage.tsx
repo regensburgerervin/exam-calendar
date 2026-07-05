@@ -9,8 +9,8 @@ import {
 } from "../../api/academicCatalogApi";
 import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
 import {
-  type CurriculumSubjectGroupResponse,
   type CurriculumResponse,
+  type CurriculumSubjectGroupResponse,
   type FacultyResponse,
   type ProgramResponse,
   type UniversityResponse,
@@ -22,6 +22,7 @@ import AssessmentEventSection from "./AssessmentEventSection";
 import SubjectSelectionSection from "./SubjectSelectionSection";
 
 import "./AcademicCatalogPage.css";
+import AcademicSelectionPanel from "./AcademicSelectionPanel";
 
 const defaultSelectedEventTypes: AssessmentEventType[] = [
   "MIDTERM",
@@ -87,13 +88,10 @@ function AcademicCatalogPage() {
   const [assessmentEvents, setAssessmentEvents] = useState<
     AssessmentEventResponse[]
   >([]);
-
   const [isLoadingAssessmentEvents, setIsLoadingAssessmentEvents] =
     useState<boolean>(false);
-
   const [assessmentEventErrorMessage, setAssessmentEventErrorMessage] =
     useState<string | null>(null);
-
   const [selectedEventTypes, setSelectedEventTypes] = useState<
     AssessmentEventType[]
   >(defaultSelectedEventTypes);
@@ -287,89 +285,52 @@ function AcademicCatalogPage() {
     };
   }, [selectedSubjectIds]);
 
-  function handleUniversityChange(
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ): void {
-    const value = event.target.value;
+  function handleUniversityChange(nextUniversityId: number | null): void {
+    resetFacultySelection();
 
-    setSelectedFacultyId(null);
-    setFaculties([]);
-    setFacultyErrorMessage(null);
-
-    if (value === "") {
+    if (nextUniversityId === null) {
       setSelectedUniversityId(null);
-      setIsLoadingFaculties(false);
       return;
     }
-
-    const nextUniversityId = Number(value);
 
     setIsLoadingFaculties(true);
     setSelectedUniversityId(nextUniversityId);
   }
 
-  function handleFacultyChange(
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ): void {
-    const value = event.target.value;
+  function handleFacultyChange(nextFacultyId: number | null): void {
+    resetProgramSelection();
 
-    setSelectedProgramId(null);
-    setPrograms([]);
-    setProgramErrorMessage(null);
-
-    if (value === "") {
+    if (nextFacultyId === null) {
       setSelectedFacultyId(null);
-      setIsLoadingPrograms(false);
       return;
     }
 
     setIsLoadingPrograms(true);
-    setSelectedFacultyId(Number(value));
+    setSelectedFacultyId(nextFacultyId);
   }
 
-  function handleProgramChange(
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ): void {
-    const value = event.target.value;
+  function handleProgramChange(nextProgramId: number | null): void {
+    resetCurriculumSelection();
 
-    setSelectedCurriculumId(null);
-    setCurricula([]);
-    setCurriculumErrorMessage(null);
-
-    if (value === "") {
+    if (nextProgramId === null) {
       setSelectedProgramId(null);
-      setIsLoadingCurricula(false);
       return;
     }
 
     setIsLoadingCurricula(true);
-    setSelectedProgramId(Number(value));
+    setSelectedProgramId(nextProgramId);
   }
 
-  function handleCurriculumChange(
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ): void {
-    const value = event.target.value;
+  function handleCurriculumChange(nextCurriculumId: number | null): void {
+    resetSubjectSelection();
 
-    setSubjectGroups([]);
-    setSubjectGroupErrorMessage(null);
-    setActiveRequirementGroupId(null);
-    setSelectedSemesterNumber(null);
-    setSelectedSubjectIds([]);
-
-    setAssessmentEvents([]);
-    setAssessmentEventErrorMessage(null);
-    setIsLoadingAssessmentEvents(false);
-    setSelectedEventTypes([...defaultSelectedEventTypes]);
-
-    if (value === "") {
+    if (nextCurriculumId === null) {
       setSelectedCurriculumId(null);
-      setIsLoadingSubjectGroups(false);
       return;
     }
 
-    setSelectedCurriculumId(Number(value));
     setIsLoadingSubjectGroups(true);
+    setSelectedCurriculumId(nextCurriculumId);
   }
 
   function handleRequirementGroupChange(
@@ -420,6 +381,51 @@ function AcademicCatalogPage() {
     setIsLoadingAssessmentEvents(true);
   }
 
+  function resetFacultySelection(): void {
+    setSelectedFacultyId(null);
+    setFaculties([]);
+    setFacultyErrorMessage(null);
+    setIsLoadingFaculties(false);
+
+    resetProgramSelection();
+  }
+
+  function resetProgramSelection(): void {
+    setSelectedProgramId(null);
+    setPrograms([]);
+    setProgramErrorMessage(null);
+    setIsLoadingPrograms(false);
+
+    resetCurriculumSelection();
+  }
+
+  function resetCurriculumSelection(): void {
+    setSelectedCurriculumId(null);
+    setCurricula([]);
+    setCurriculumErrorMessage(null);
+    setIsLoadingCurricula(false);
+
+    resetSubjectSelection();
+  }
+
+  function resetSubjectSelection(): void {
+    setSubjectGroups([]);
+    setSubjectGroupErrorMessage(null);
+    setIsLoadingSubjectGroups(false);
+    setActiveRequirementGroupId(null);
+    setSelectedSemesterNumber(null);
+    setSelectedSubjectIds([]);
+
+    resetAssessmentEventSelection();
+  }
+
+  function resetAssessmentEventSelection(): void {
+    setAssessmentEvents([]);
+    setAssessmentEventErrorMessage(null);
+    setIsLoadingAssessmentEvents(false);
+    setSelectedEventTypes([...defaultSelectedEventTypes]);
+  }
+
   return (
     <main className="academic-page">
       <section className="academic-page__header">
@@ -430,135 +436,28 @@ function AcademicCatalogPage() {
       </section>
 
       <section className="academic-page__panel">
-        {isLoadingUniversities && (
-          <p className="academic-page__status">Loading universities...</p>
-        )}
-
-        {universityErrorMessage !== null && (
-          <p className="academic-page__error">{universityErrorMessage}</p>
-        )}
-
-        {!isLoadingUniversities && universityErrorMessage === null && (
-          <div className="academic-page__field">
-            <label className="academic-page__label" htmlFor="university-select">
-              University
-            </label>
-
-            <select
-              id="university-select"
-              className="academic-page__select"
-              value={selectedUniversityId ?? ""}
-              onChange={handleUniversityChange}
-            >
-              <option value="">Choose a university</option>
-
-              {universities.map((university) => (
-                <option key={university.id} value={university.id}>
-                  {university.shortName} - {university.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {selectedUniversityId !== null && (
-          <div className="academic-page__field">
-            <label className="academic-page__label" htmlFor="faculty-select">
-              Faculty
-            </label>
-
-            {isLoadingFaculties && (
-              <p className="academic-page__status">Loading faculties...</p>
-            )}
-
-            {facultyErrorMessage !== null && (
-              <p className="academic-page__error">{facultyErrorMessage}</p>
-            )}
-
-            {!isLoadingFaculties && facultyErrorMessage === null && (
-              <select
-                id="faculty-select"
-                className="academic-page__select"
-                value={selectedFacultyId ?? ""}
-                onChange={handleFacultyChange}
-              >
-                <option value="">Choose a faculty</option>
-
-                {faculties.map((faculty) => (
-                  <option key={faculty.id} value={faculty.id}>
-                    {faculty.shortName} - {faculty.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
-
-        {selectedFacultyId !== null && (
-          <div className="academic-page__field">
-            <label className="academic-page__label" htmlFor="program-select">
-              Program
-            </label>
-
-            {isLoadingPrograms && (
-              <p className="academic-page__status">Loading programs...</p>
-            )}
-
-            {programErrorMessage !== null && (
-              <p className="academic-page__error">{programErrorMessage}</p>
-            )}
-
-            {!isLoadingPrograms && programErrorMessage === null && (
-              <select
-                id="program-select"
-                className="academic-page__select"
-                value={selectedProgramId ?? ""}
-                onChange={handleProgramChange}
-              >
-                <option value="">Choose a program</option>
-
-                {programs.map((program) => (
-                  <option key={program.id} value={program.id}>
-                    {program.level} - {program.name} - {program.language}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
-
-        {selectedProgramId !== null && (
-          <div className="academic-page__field">
-            <label className="academic-page__label" htmlFor="curriculum-select">
-              Curriculum
-            </label>
-
-            {isLoadingCurricula && (
-              <p className="academic-page__status">Loading curricula...</p>
-            )}
-
-            {curriculumErrorMessage !== null && (
-              <p className="academic-page__error">{curriculumErrorMessage}</p>
-            )}
-
-            {!isLoadingCurricula && curriculumErrorMessage === null && (
-              <select
-                id="curriculum-select"
-                className="academic-page__select"
-                value={selectedCurriculumId ?? ""}
-                onChange={handleCurriculumChange}
-              >
-                <option value="">Choose a curriculum</option>
-
-                {curricula.map((curriculum) => (
-                  <option key={curriculum.id} value={curriculum.id}>
-                    {curriculum.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
+        <AcademicSelectionPanel
+          universities={universities}
+          faculties={faculties}
+          programs={programs}
+          curricula={curricula}
+          selectedUniversityId={selectedUniversityId}
+          selectedFacultyId={selectedFacultyId}
+          selectedProgramId={selectedProgramId}
+          selectedCurriculumId={selectedCurriculumId}
+          isLoadingUniversities={isLoadingUniversities}
+          isLoadingFaculties={isLoadingFaculties}
+          isLoadingPrograms={isLoadingPrograms}
+          isLoadingCurricula={isLoadingCurricula}
+          universityErrorMessage={universityErrorMessage}
+          facultyErrorMessage={facultyErrorMessage}
+          programErrorMessage={programErrorMessage}
+          curriculumErrorMessage={curriculumErrorMessage}
+          onUniversityChange={handleUniversityChange}
+          onFacultyChange={handleFacultyChange}
+          onProgramChange={handleProgramChange}
+          onCurriculumChange={handleCurriculumChange}
+        />
 
         {selectedCurriculumId !== null && (
           <SubjectSelectionSection
