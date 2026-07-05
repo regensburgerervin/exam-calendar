@@ -1,32 +1,25 @@
 import { useEffect, useState } from "react";
 
-import {
-  getFacultiesByUniversity,
-  getUniversities,
-} from "../../api/academicCatalogApi";
-import type { FacultyResponse, UniversityResponse } from "../../types/academicCatalog";
+import { getFacultiesByUniversity, getProgramsByFaculty, getUniversities } from "../../api/academicCatalogApi";
+import type { FacultyResponse, ProgramResponse, UniversityResponse } from "../../types/academicCatalog";
 
 import "./AcademicCatalogPage.css";
 
 function AcademicCatalogPage() {
   const [universities, setUniversities] = useState<UniversityResponse[]>([]);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<
-    number | null
-  >(null);
-  const [isLoadingUniversities, setIsLoadingUniversities] =
-    useState<boolean>(true);
-  const [universityErrorMessage, setUniversityErrorMessage] = useState<
-    string | null
-  >(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState<number | null>(null);
+  const [isLoadingUniversities, setIsLoadingUniversities] = useState<boolean>(true);
+  const [universityErrorMessage, setUniversityErrorMessage] = useState<string | null>(null);
 
   const [faculties, setFaculties] = useState<FacultyResponse[]>([]);
-  const [selectedFacultyId, setSelectedFacultyId] = useState<number | null>(
-    null,
-  );
+  const [selectedFacultyId, setSelectedFacultyId] = useState<number | null>(null);
   const [isLoadingFaculties, setIsLoadingFaculties] = useState<boolean>(false);
-  const [facultyErrorMessage, setFacultyErrorMessage] = useState<string | null>(
-    null,
-  );
+  const [facultyErrorMessage, setFacultyErrorMessage] = useState<string | null>(null);
+
+  const [programs, setPrograms] = useState<ProgramResponse[]>([]);
+  const [selectedProgramId, setSelectedProgramId] = useState<number | null>(null);
+  const [isLoadingPrograms, setIsLoadingPrograms] = useState<boolean>(false);
+  const [programErrorMessage, setProgramErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getUniversities()
@@ -68,6 +61,27 @@ function AcademicCatalogPage() {
       });
   }, [selectedUniversityId]);
 
+  useEffect(() => {
+    if (selectedFacultyId === null) {
+      return;
+    }
+
+    getProgramsByFaculty(selectedFacultyId)
+      .then((loadedPrograms) => {
+        setPrograms(loadedPrograms);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error) {
+          setProgramErrorMessage(error.message);
+        } else {
+          setProgramErrorMessage("Unknown error while loading programs.");
+        }
+      })
+      .finally(() => {
+        setIsLoadingPrograms(false);
+      });
+  }, [selectedFacultyId]);
+
   function handleUniversityChange(
     event: React.ChangeEvent<HTMLSelectElement>,
   ): void {
@@ -92,13 +106,31 @@ function AcademicCatalogPage() {
   function handleFacultyChange(event: React.ChangeEvent<HTMLSelectElement>): void {
     const value = event.target.value;
 
+    setSelectedProgramId(null);
+    setPrograms([]);
+    setProgramErrorMessage(null);
+
     if (value === "") {
       setSelectedFacultyId(null);
+      setIsLoadingPrograms(false);
       return;
     }
 
+    setIsLoadingPrograms(true);
     setSelectedFacultyId(Number(value));
   }
+
+  function handleProgramChange(event: React.ChangeEvent<HTMLSelectElement>): void {
+    const value = event.target.value;
+
+    if (value === "") {
+      setSelectedProgramId(null);
+      return;
+    }
+
+    setSelectedProgramId(Number(value));
+  }
+
     return (
     <main className="academic-page">
       <section className="academic-page__header">
@@ -176,6 +208,39 @@ function AcademicCatalogPage() {
           </div>
         )}
 
+        {selectedFacultyId !== null && (
+          <div className="academic-page__field">
+            <label className="academic-page__label" htmlFor="program-select">
+              Program
+            </label>
+
+            {isLoadingPrograms && (
+              <p className="academic-page__status">Loading programs...</p>
+            )}
+
+            {programErrorMessage !== null && (
+              <p className="academic-page__error">{programErrorMessage}</p>
+            )}
+
+            {!isLoadingPrograms && programErrorMessage === null && (
+              <select
+                id="program-select"
+                className="academic-page__select"
+                value={selectedProgramId ?? ""}
+                onChange={handleProgramChange}
+              >
+                <option value="">Choose a program</option>
+
+                {programs.map((program) => (
+                  <option key={program.id} value={program.id}>
+                    {program.level} - {program.name} - {program.language}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )} 
+
         {selectedUniversityId !== null && (
           <p className="academic-page__selection-preview">
             Selected university ID: {selectedUniversityId}
@@ -185,6 +250,12 @@ function AcademicCatalogPage() {
         {selectedFacultyId !== null && (
           <p className="academic-page__selection-preview">
             Selected faculty ID: {selectedFacultyId}
+          </p>
+        )}
+
+        {selectedProgramId !== null && (
+          <p className="academic-page__selection-preview">
+            Selected program ID: {selectedProgramId}
           </p>
         )}
       </section>
