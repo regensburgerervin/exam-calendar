@@ -484,30 +484,6 @@ function AcademicCatalogPage() {
             />
           </SubjectSelectionSection>
         )}
-
-        {selectedUniversityId !== null && (
-          <p className="academic-page__selection-preview">
-            Selected university ID: {selectedUniversityId}
-          </p>
-        )}
-
-        {selectedFacultyId !== null && (
-          <p className="academic-page__selection-preview">
-            Selected faculty ID: {selectedFacultyId}
-          </p>
-        )}
-
-        {selectedProgramId !== null && (
-          <p className="academic-page__selection-preview">
-            Selected program ID: {selectedProgramId}
-          </p>
-        )}
-
-        {selectedCurriculumId !== null && (
-          <p className="academic-page__selection-preview">
-            Selected curriculum ID: {selectedCurriculumId}
-          </p>
-        )}
       </section>
     </main>
   );
