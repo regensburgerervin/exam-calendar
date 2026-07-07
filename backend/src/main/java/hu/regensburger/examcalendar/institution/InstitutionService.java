@@ -10,18 +10,20 @@ public class InstitutionService {
     private final UniversityRepository universityRepository;
     private final FacultyRepository facultyRepository;
     private final DepartmentRepository departmentRepository;
+    private final InstitutionMapper institutionMapper;
 
-    public InstitutionService(UniversityRepository universityRepository, FacultyRepository facultyRepository, DepartmentRepository departmentRepository) {
+    public InstitutionService(UniversityRepository universityRepository, FacultyRepository facultyRepository, DepartmentRepository departmentRepository, InstitutionMapper institutionMapper) {
         this.universityRepository = universityRepository;
         this.facultyRepository = facultyRepository;
         this.departmentRepository = departmentRepository;
+        this.institutionMapper = institutionMapper;
     }
 
     @Transactional(readOnly = true)
     public List<UniversityResponse> getAllUniversities() {
         return universityRepository.findAll()
                 .stream()
-                .map(this::toUniversityResponse)
+                .map(institutionMapper::toUniversityResponse)
                 .toList();
     }
 
@@ -29,7 +31,7 @@ public class InstitutionService {
     public List<FacultyResponse> getFacultiesByUniversityId(Long universityId) {
         return facultyRepository.findByUniversity_Id(universityId)
                 .stream()
-                .map(this::toFacultyResponse)
+                .map(institutionMapper::toFacultyResponse)
                 .toList();
     }
 
@@ -37,37 +39,7 @@ public class InstitutionService {
     public List<DepartmentResponse> getDepartmentsByFacultyId(Long facultyId) {
         return departmentRepository.findByFaculty_Id(facultyId)
                 .stream()
-                .map(this::toDepartmentResponse)
+                .map(institutionMapper::toDepartmentResponse)
                 .toList();
-    }
-
-    private UniversityResponse toUniversityResponse(University university) {
-        return new UniversityResponse(
-                university.getId(),
-                university.getName(),
-                university.getShortName()
-        );
-    }
-
-    private FacultyResponse toFacultyResponse(Faculty faculty) {
-        return new FacultyResponse(
-                faculty.getId(),
-                faculty.getUniversity().getId(),
-                faculty.getUniversity().getShortName(),
-                faculty.getName(),
-                faculty.getShortName()
-        );
-    }
-
-    private DepartmentResponse toDepartmentResponse(Department department) {
-        return new DepartmentResponse(
-                department.getId(),
-                department.getFaculty().getId(),
-                department.getFaculty().getShortName(),
-                department.getFaculty().getUniversity().getId(),
-                department.getFaculty().getUniversity().getShortName(),
-                department.getName(),
-                department.getShortName()
-        );
     }
 }
