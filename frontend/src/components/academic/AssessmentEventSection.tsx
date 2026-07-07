@@ -1,6 +1,7 @@
 import type { AssessmentEventType } from "../../types/academicEnums";
 import type { AssessmentEventResponse } from "../../types/assessmentEvent"
 import { formatAssessmentEventType, formatDateTime } from "../../utils/academicFormatters";
+import CalendarExportButton from "../CalendarExportButton";
 
 const assessmentEventTypeOptions: AssessmentEventType[] = [
   "FINAL_EXAM",
@@ -30,6 +31,10 @@ function AssessmentEventSection({
   if (selectedSubjectCount === 0) {
     return null;
   }
+
+  const visibleAssessmentEventIds = visibleAssessmentEvents.map(
+    (assessmentEvent) => assessmentEvent.id
+  )
 
   return (
     <section className="academic-page__events">
@@ -70,6 +75,8 @@ function AssessmentEventSection({
             No assessment events match the selected event types.
           </p>
         )}
+
+      <CalendarExportButton assessmentEventIds={visibleAssessmentEventIds} />
 
       {!isLoadingAssessmentEvents &&
         assessmentEventErrorMessage === null &&
