@@ -12,9 +12,11 @@ import java.util.stream.Collectors;
 public class CurriculumCatalogService {
 
     private final CurriculumSubjectRepository curriculumSubjectRepository;
+    private final CurriculumSubjectMapper curriculumSubjectMapper;
 
-    public CurriculumCatalogService(CurriculumSubjectRepository curriculumSubjectRepository) {
+    public CurriculumCatalogService(CurriculumSubjectRepository curriculumSubjectRepository, CurriculumSubjectMapper curriculumSubjectMapper) {
         this.curriculumSubjectRepository = curriculumSubjectRepository;
+        this.curriculumSubjectMapper = curriculumSubjectMapper;
     }
 
     @Transactional(readOnly = true)
@@ -46,7 +48,7 @@ public class CurriculumCatalogService {
                                 )
                                 .thenComparing(curriculumSubject -> curriculumSubject.getSubject().getName())
                 )
-                .map(this::toItemResponse)
+                .map(curriculumSubjectMapper::toItemResponse)
                 .toList();
 
         return new CurriculumSubjectGroupResponse(
@@ -58,29 +60,5 @@ public class CurriculumCatalogService {
                 requirementGroup.getMaxSubjects(),
                 subjectResponses
         );
-    }
-
-    private CurriculumSubjectItemResponse toItemResponse(CurriculumSubject curriculumSubject) {
-        return new CurriculumSubjectItemResponse(
-                curriculumSubject.getId(),
-                curriculumSubject.getCurriculum().getId(),
-                curriculumSubject.getSubject().getId(),
-                curriculumSubject.getSubject().getCode(),
-                curriculumSubject.getSubject().getName(),
-                curriculumSubject.getSubject().getCredits(),
-                curriculumSubject.getSubject().getOfferingDepartment().getId(),
-                curriculumSubject.getSubject().getOfferingDepartment().getShortName(),
-                curriculumSubject.getSubject().getOfferingDepartment().getFaculty().getId(),
-                curriculumSubject.getSubject().getOfferingDepartment().getFaculty().getShortName(),
-                curriculumSubject.getSubject().getOfferingDepartment().getFaculty().getUniversity().getId(),
-                curriculumSubject.getSubject().getOfferingDepartment().getFaculty().getUniversity().getShortName(),
-                curriculumSubject.getRecommendedSemester(),
-                curriculumSubject.isMandatory(),
-                enumNameOrNull(curriculumSubject.getTypicalSemester())
-        );
-    }
-
-    private String enumNameOrNull(Enum<?> value) {
-        return value == null ? null : value.name();
     }
 }

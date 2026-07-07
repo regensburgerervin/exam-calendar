@@ -17,7 +17,7 @@ public class InstitutionController {
     }
 
     @GetMapping("/universities")
-    public List<UniversityResponse> getAllExams() {
+    public List<UniversityResponse> getAllUniversities() {
         return institutionService.getAllUniversities();
     }
 

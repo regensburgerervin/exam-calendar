@@ -9,17 +9,19 @@ import java.util.List;
 public class ProgramCatalogService {
     private final ProgramRepository programRepository;
     private final CurriculumRepository curriculumRepository;
+    private final ProgramCatalogMapper programCatalogMapper;
 
-    public ProgramCatalogService(ProgramRepository programRepository, CurriculumRepository curriculumRepository) {
+    public ProgramCatalogService(ProgramRepository programRepository, CurriculumRepository curriculumRepository, ProgramCatalogMapper programCatalogMapper) {
         this.programRepository = programRepository;
         this.curriculumRepository = curriculumRepository;
+        this.programCatalogMapper = programCatalogMapper;
     }
 
     @Transactional(readOnly = true)
     public List<ProgramResponse> getProgramsByFacultyId(Long facultyId) {
         return programRepository.findByFaculty_Id(facultyId)
                 .stream()
-                .map(this::toProgramResponse)
+                .map(programCatalogMapper::toProgramResponse)
                 .toList();
     }
 
@@ -27,38 +29,7 @@ public class ProgramCatalogService {
     public List<CurriculumResponse> getCurriculumsByStudyProgramId(Long studyProgramId) {
         return curriculumRepository.findByStudyProgram_Id(studyProgramId)
                 .stream()
-                .map(this::toCurriculumResponse)
+                .map(programCatalogMapper::toCurriculumResponse)
                 .toList();
-    }
-
-    private ProgramResponse toProgramResponse(StudyProgram studyProgram) {
-        return new ProgramResponse(
-                studyProgram.getId(),
-                studyProgram.getFaculty().getId(),
-                studyProgram.getFaculty().getShortName(),
-                studyProgram.getFaculty().getUniversity().getId(),
-                studyProgram.getFaculty().getUniversity().getShortName(),
-                studyProgram.getName(),
-                studyProgram.getLevel().toString(),
-                studyProgram.getLanguage().toString()
-        );
-    }
-
-    private CurriculumResponse toCurriculumResponse(Curriculum curriculum) {
-        return new CurriculumResponse(
-                curriculum.getId(),
-                curriculum.getStudyProgram().getId(),
-                curriculum.getStudyProgram().getName(),
-                curriculum.getStudyProgram().getLevel().toString(),
-                curriculum.getStudyProgram().getLanguage().toString(),
-                curriculum.getStudyProgram().getFaculty().getId(),
-                curriculum.getStudyProgram().getFaculty().getShortName(),
-                curriculum.getStudyProgram().getFaculty().getUniversity().getId(),
-                curriculum.getStudyProgram().getFaculty().getUniversity().getShortName(),
-                curriculum.getName(),
-                curriculum.getValidFromYear(),
-                curriculum.getTotalSemesters(),
-                curriculum.getSourceUrl()
-        );
     }
 }

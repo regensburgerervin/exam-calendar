@@ -8,32 +8,18 @@ import java.util.List;
 @Service
 public class AssessmentEventService {
     private final AssessmentEventRepository assessmentEventRepository;
+    private final AssessmentEventMapper assessmentEventMapper;
 
-    public AssessmentEventService(AssessmentEventRepository assessmentEventRepository) {
+    public AssessmentEventService(AssessmentEventRepository assessmentEventRepository, AssessmentEventMapper assessmentEventMapper) {
         this.assessmentEventRepository = assessmentEventRepository;
+        this.assessmentEventMapper = assessmentEventMapper;
     }
 
     @Transactional(readOnly = true)
     public List<AssessmentEventResponse> getAssessmentEventsBySubjectIds(List<Long> subjectIds) {
         return assessmentEventRepository.findBySubject_IdIn(subjectIds)
                 .stream()
-                .map(this::toAssessmentEventResponse)
+                .map(assessmentEventMapper::toAssessmentEventResponse)
                 .toList();
-    }
-
-    private AssessmentEventResponse toAssessmentEventResponse(AssessmentEvent assessmentEvent) {
-        return new AssessmentEventResponse(
-                assessmentEvent.getId(),
-                assessmentEvent.getSubject().getId(),
-                assessmentEvent.getSubject().getCode(),
-                assessmentEvent.getSubject().getName(),
-                assessmentEvent.getEventType().toString(),
-                assessmentEvent.getStartsAt(),
-                assessmentEvent.getEndsAt(),
-                assessmentEvent.getLocation(),
-                assessmentEvent.getSourceUrl(),
-                assessmentEvent.isOptional(),
-                assessmentEvent.isDefaultIncluded()
-        );
     }
 }
