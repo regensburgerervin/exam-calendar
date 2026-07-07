@@ -1,8 +1,8 @@
 # Exam Calendar
 
-Exam Calendar is a full-stack web application for helping university students collect academic assessment dates and later export them to calendar formats.
+Exam Calendar is a full-stack web application for helping university students find relevant academic assessment dates and export them to calendar formats.
 
-The main goal is not just to display a calendar. The goal is to help students find the correct subjects based on their university, faculty, study program, and curriculum, then collect the related assessment events such as exams, midterms, retakes, second retakes, and deadlines.
+The main goal is not only to display dates in a calendar view. The goal is to help students select the correct academic context — university, faculty, study program, curriculum, semester, and subjects — then collect the related assessment events such as exams, midterms, retakes, second retakes, and assignment deadlines.
 
 The first target institution is BME VIK.
 
@@ -11,6 +11,17 @@ The first target institution is BME VIK.
 ## Project Status
 
 This project is currently under active development.
+
+The current MVP flow is implemented:
+
+- Academic catalog browsing
+- University, faculty, program, and curriculum selection
+- Curriculum subject browsing
+- Subject filtering by requirement group and semester
+- Subject selection
+- Assessment event preview for selected subjects
+- Assessment event filtering by event type
+- `.ics` calendar export for the currently visible assessment events
 
 Completed so far:
 
@@ -24,20 +35,21 @@ Completed so far:
 - Academic catalog seed data
 - Read-only academic catalog API
 - Assessment event API
-- Backend integration tests for the academic catalog endpoints
+- `.ics` calendar export API
+- Frontend `.ics` export button
+- Backend tests for calendar generation logic
+- Backend integration tests for academic catalog endpoints
 - Frontend academic selection flow
-- Subject selection from curriculum groups
-- Assessment event preview for selected subjects
-- Event type filtering on the frontend
 - Basic frontend component refactor for the academic selection flow
 
 Not implemented yet:
 
-- `.ics` calendar export
-- Google Calendar integration
+- Google Calendar API integration
 - Real scraping/import pipeline
 - User accounts
 - Production deployment
+- Advanced UI/UX polish
+- Testcontainers-based backend test setup
 
 ---
 
@@ -53,6 +65,7 @@ The current frontend supports this academic selection flow:
 6. Select subjects.
 7. Preview assessment events for the selected subjects.
 8. Filter assessment events by event type.
+9. Export the currently visible assessment events as an `.ics` calendar file.
 
 This is the first version of the main product flow. It replaces the earlier manual exam-entry prototype as the main direction of the project.
 
@@ -70,6 +83,7 @@ This is the first version of the main product flow. It replaces the earlier manu
 - Bean Validation
 - Flyway
 - PostgreSQL
+- biweekly for iCalendar / `.ics` generation
 
 ### Frontend
 
@@ -130,8 +144,9 @@ The backend currently supports this academic catalog flow:
     GET /api/curricula?programId={programId}
     GET /api/curricula/{curriculumId}/subjects
     GET /api/assessment-events?subjectIds={subjectId1}&subjectIds={subjectId2}
+    POST /api/calendar-export/ics
 
-Example flow:
+Example academic selection flow:
 
 1. Get universities.
 2. Select a university.
@@ -144,6 +159,30 @@ Example flow:
 9. Get grouped subjects for that curriculum.
 10. Select subjects.
 11. Get assessment events for the selected subjects.
+12. Filter assessment events by event type.
+13. Export the visible assessment events as an `.ics` file.
+
+### Calendar Export Endpoint
+
+The `.ics` export endpoint accepts selected assessment event IDs and returns a downloadable calendar file.
+
+Request:
+
+    POST /api/calendar-export/ics
+    Content-Type: application/json
+    Accept: text/calendar
+
+    {
+      "assessmentEventIds": [1, 2, 3],
+      "calendarName": "Exam Calendar"
+    }
+
+Response:
+
+    Content-Type: text/calendar; charset=UTF-8
+    Content-Disposition: attachment; filename="exam-calendar.ics"
+
+The exported file can be imported into calendar applications that support the iCalendar format, such as Google Calendar, Apple Calendar, and Outlook.
 
 ---
 
@@ -234,23 +273,24 @@ Before running the frontend, make sure the backend is running and `VITE_API_BASE
 
 ## Running Backend Tests
 
-The backend has integration tests for the academic catalog API.
+The backend contains tests for the academic catalog flow and calendar export logic.
 
-The tests currently require:
+Some backend integration tests require:
 
 - A running PostgreSQL container
 - The required database environment variables
-- The Spring `test` profile
+- The Spring `test` profile or equivalent test run configuration
 
-The main integration test class is:
+Important test areas:
 
-    backend/src/test/java/hu/regensburger/examcalendar/catalog/AcademicCatalogEndpointIntegrationTest.java
+    backend/src/test/java/hu/regensburger/examcalendar/catalog/
+    backend/src/test/java/hu/regensburger/examcalendar/calendar/
 
-The tests use fixture data from:
+The test fixture data is stored under:
 
-    backend/src/test/resources/test-data/academic-catalog-test-data.sql
+    backend/src/test/resources/test-data/
 
-The fixture uses negative IDs so it does not collide with normal development seed data.
+The academic catalog fixture uses negative IDs so it does not collide with normal development seed data.
 
 ### Running Tests from IntelliJ
 
@@ -276,6 +316,16 @@ Then run:
 
 ---
 
+## Running Frontend Checks
+
+Open a terminal in the `frontend/` folder:
+
+    npm run build
+
+This checks that the TypeScript frontend compiles successfully.
+
+---
+
 ## Database Migrations
 
 Database schema changes are managed with Flyway.
@@ -291,6 +341,23 @@ Hibernate is configured to validate the schema instead of creating or changing i
 
 ---
 
+## Calendar Export Design
+
+Calendar export is implemented as a simple `.ics` file download.
+
+Current design:
+
+- The frontend collects the IDs of the currently visible assessment events.
+- The frontend sends those IDs to the backend.
+- The backend loads the matching `AssessmentEvent` records.
+- The backend maps them into calendar export items.
+- The backend generates an iCalendar file.
+- The frontend downloads the file as `exam-calendar.ics`.
+
+Google Calendar API integration is intentionally deferred. The `.ics` approach keeps the MVP simple while still providing a useful calendar export feature.
+
+---
+
 ## Current Development Roadmap
 
 ### Completed
@@ -299,21 +366,25 @@ Hibernate is configured to validate the schema instead of creating or changing i
 - Phase 1: full-stack skeleton and backend/frontend connection
 - Phase 2: persistent exam CRUD prototype with PostgreSQL, JPA, validation, and Flyway
 - Phase 3: academic catalog backend and frontend academic selection flow
+- Phase 4: `.ics` calendar export MVP
 
 ### Next
 
-- Phase 4: calendar export MVP
+- Improve frontend layout and visual polish
+- Improve calendar export error handling
+- Add stronger integration test setup for export endpoints
+- Prepare the project for portfolio/CV presentation
 
 ### Later
 
 - Scraping/import pipeline
 - Google Calendar integration
 - User accounts
-- Deployment
+- Production deployment
 - Testcontainers-based backend tests
 
 ---
 
 ## About
 
-A web app for collecting university assessment dates and exporting them to calendar formats.
+Exam Calendar is a full-stack portfolio project for collecting university assessment dates and exporting them to calendar formats.
