@@ -1,23 +1,16 @@
 import { useEffect, useState } from "react";
 import useAcademicCatalogSelection from "../../hooks/useAcademicCatalogSelection";
 import useSubjectSelection from "../../hooks/useSubjectSelection";
+import useAssessmentEvents from "../../hooks/useAssessmentEvents";
 
 import { getCurriculumSubjectGroups } from "../../api/academicCatalogApi";
-import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
 import { type CurriculumSubjectGroupResponse } from "../../types/academicCatalog";
-import type { AssessmentEventType } from "../../types/academicEnums";
-import type { AssessmentEventResponse } from "../../types/assessmentEvent";
 
 import AssessmentEventSection from "./AssessmentEventSection";
 import SubjectSelectionSection from "./SubjectSelectionSection";
 
 import "./AcademicCatalogPage.css";
 import AcademicSelectionPanel from "./AcademicSelectionPanel";
-
-const defaultSelectedEventTypes: AssessmentEventType[] = [
-  "MIDTERM",
-  "MIDTERM_RETAKE",
-];
 
 function AcademicCatalogPage() {
   const {
@@ -52,17 +45,6 @@ function AcademicCatalogPage() {
     string | null
   >(null);
 
-  const [assessmentEvents, setAssessmentEvents] = useState<
-    AssessmentEventResponse[]
-  >([]);
-  const [isLoadingAssessmentEvents, setIsLoadingAssessmentEvents] =
-    useState<boolean>(false);
-  const [assessmentEventErrorMessage, setAssessmentEventErrorMessage] =
-    useState<string | null>(null);
-  const [selectedEventTypes, setSelectedEventTypes] = useState<
-    AssessmentEventType[]
-  >(defaultSelectedEventTypes);
-
   const {
     activeRequirementGroupId,
     selectedSemesterNumber,
@@ -74,7 +56,16 @@ function AcademicCatalogPage() {
     toggleSubject,
     removeSubject,
     resetSubjectSelection,
-  } = useSubjectSelection(subjectGroups, handleSelectedSubjectIdsChange);
+  } = useSubjectSelection(subjectGroups);
+
+  const {
+    selectedEventTypes,
+    visibleAssessmentEvents,
+    isLoadingAssessmentEvents,
+    assessmentEventErrorMessage,
+    toggleEventType,
+    resetAssessmentEventSelection,
+  } = useAssessmentEvents(selectedSubjectIds);
 
   const selectedCurriculum = curricula.find(
     (curriculum) => curriculum.id === selectedCurriculumId,
@@ -87,10 +78,6 @@ function AcademicCatalogPage() {
           { length: selectedCurriculum.totalSemesters },
           (_, index) => index + 1,
         );
-
-  const visibleAssessmentEvents = assessmentEvents.filter((assessmentEvent) =>
-    selectedEventTypes.includes(assessmentEvent.eventType),
-  );
 
   useEffect(() => {
     if (selectedCurriculumId === null) {
@@ -114,43 +101,6 @@ function AcademicCatalogPage() {
         setIsLoadingSubjectGroups(false);
       });
   }, [selectedCurriculumId]);
-
-  useEffect(() => {
-    if (selectedSubjectIds.length === 0) {
-      return;
-    }
-
-    let shouldUseResponse = true;
-
-    getAssessmentEventsBySubjectIds(selectedSubjectIds)
-      .then((loadedAssessmentEvents) => {
-        if (shouldUseResponse) {
-          setAssessmentEvents(loadedAssessmentEvents);
-        }
-      })
-      .catch((error: unknown) => {
-        if (!shouldUseResponse) {
-          return;
-        }
-
-        if (error instanceof Error) {
-          setAssessmentEventErrorMessage(error.message);
-        } else {
-          setAssessmentEventErrorMessage(
-            "Unknown error while loading assessment events.",
-          );
-        }
-      })
-      .finally(() => {
-        if (shouldUseResponse) {
-          setIsLoadingAssessmentEvents(false);
-        }
-      });
-
-    return () => {
-      shouldUseResponse = false;
-    };
-  }, [selectedSubjectIds]);
 
   function handleUniversityChange(nextUniversityId: number | null): void {
     resetSubjectWorkflow();
@@ -177,16 +127,6 @@ function AcademicCatalogPage() {
     selectCurriculum(nextCurriculumId);
   }
 
-  function handleEventTypeToggle(eventType: AssessmentEventType): void {
-    setSelectedEventTypes((previousEventTypes) => {
-      if (previousEventTypes.includes(eventType)) {
-        return previousEventTypes.filter((type) => type !== eventType);
-      }
-
-      return [...previousEventTypes, eventType];
-    });
-  }
-
   function resetSubjectWorkflow(): void {
     setSubjectGroups([]);
     setSubjectGroupErrorMessage(null);
@@ -194,19 +134,6 @@ function AcademicCatalogPage() {
 
     resetSubjectSelection();
     resetAssessmentEventSelection();
-  }
-
-  function resetAssessmentEventSelection(): void {
-    setAssessmentEvents([]);
-    setAssessmentEventErrorMessage(null);
-    setIsLoadingAssessmentEvents(false);
-    setSelectedEventTypes([...defaultSelectedEventTypes]);
-  }
-
-  function handleSelectedSubjectIdsChange(nextSubjectIds: number[]): void {
-    setAssessmentEvents([]);
-    setAssessmentEventErrorMessage(null);
-    setIsLoadingAssessmentEvents(nextSubjectIds.length > 0);
   }
 
   return (
@@ -263,7 +190,7 @@ function AcademicCatalogPage() {
               visibleAssessmentEvents={visibleAssessmentEvents}
               isLoadingAssessmentEvents={isLoadingAssessmentEvents}
               assessmentEventErrorMessage={assessmentEventErrorMessage}
-              onEventTypeToggle={handleEventTypeToggle}
+              onEventTypeToggle={toggleEventType}
             />
           </SubjectSelectionSection>
         )}

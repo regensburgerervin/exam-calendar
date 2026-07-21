@@ -5,8 +5,7 @@ import type {
 } from "../types/academicCatalog";
 
 function useSubjectSelection(
-  subjectGroups: CurriculumSubjectGroupResponse[],
-  onSelectedSubjectIdsChange: (subjectIds: number[]) => void,
+  subjectGroups: CurriculumSubjectGroupResponse[]
 ) {
   const [activeRequirementGroupId, setActiveRequirementGroupId] = useState<
     number | null
@@ -52,7 +51,6 @@ function useSubjectSelection(
 
   function applySelectedSubjectIds(nextSubjectIds: number[]): void {
     setSelectedSubjectIds(nextSubjectIds);
-    onSelectedSubjectIdsChange(nextSubjectIds);
   }
 
   function selectRequirementGroup(requirementGroupId: number | null): void {
