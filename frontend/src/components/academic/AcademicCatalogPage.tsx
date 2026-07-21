@@ -1,10 +1,7 @@
-import { useEffect, useState } from "react";
 import useAcademicCatalogSelection from "../../hooks/useAcademicCatalogSelection";
 import useSubjectSelection from "../../hooks/useSubjectSelection";
 import useAssessmentEvents from "../../hooks/useAssessmentEvents";
-
-import { getCurriculumSubjectGroups } from "../../api/academicCatalogApi";
-import { type CurriculumSubjectGroupResponse } from "../../types/academicCatalog";
+import useCurriculumSubjectGroups from "../../hooks/useCurriculumSubjectGroups";
 
 import AssessmentEventSection from "./AssessmentEventSection";
 import SubjectSelectionSection from "./SubjectSelectionSection";
@@ -36,14 +33,8 @@ function AcademicCatalogPage() {
     selectCurriculum,
   } = useAcademicCatalogSelection();
 
-  const [subjectGroups, setSubjectGroups] = useState<
-    CurriculumSubjectGroupResponse[]
-  >([]);
-  const [isLoadingSubjectGroups, setIsLoadingSubjectGroups] =
-    useState<boolean>(false);
-  const [subjectGroupErrorMessage, setSubjectGroupErrorMessage] = useState<
-    string | null
-  >(null);
+  const { subjectGroups, isLoadingSubjectGroups, subjectGroupErrorMessage } =
+    useCurriculumSubjectGroups(selectedCurriculumId);
 
   const {
     activeRequirementGroupId,
@@ -79,29 +70,6 @@ function AcademicCatalogPage() {
           (_, index) => index + 1,
         );
 
-  useEffect(() => {
-    if (selectedCurriculumId === null) {
-      return;
-    }
-
-    getCurriculumSubjectGroups(selectedCurriculumId)
-      .then((loadedSubjectGroups) => {
-        setSubjectGroups(loadedSubjectGroups);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error) {
-          setSubjectGroupErrorMessage(error.message);
-        } else {
-          setSubjectGroupErrorMessage(
-            "Unknown error while loading subject groups.",
-          );
-        }
-      })
-      .finally(() => {
-        setIsLoadingSubjectGroups(false);
-      });
-  }, [selectedCurriculumId]);
-
   function handleUniversityChange(nextUniversityId: number | null): void {
     resetSubjectWorkflow();
     selectUniversity(nextUniversityId);
@@ -119,19 +87,10 @@ function AcademicCatalogPage() {
 
   function handleCurriculumChange(nextCurriculumId: number | null): void {
     resetSubjectWorkflow();
-
-    if (nextCurriculumId !== null) {
-      setIsLoadingSubjectGroups(true);
-    }
-
     selectCurriculum(nextCurriculumId);
   }
 
   function resetSubjectWorkflow(): void {
-    setSubjectGroups([]);
-    setSubjectGroupErrorMessage(null);
-    setIsLoadingSubjectGroups(false);
-
     resetSubjectSelection();
     resetAssessmentEventSelection();
   }
