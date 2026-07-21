@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import useAcademicCatalogSelection from "../../hooks/useAcademicCatalogSelection";
+import useSubjectSelection from "../../hooks/useSubjectSelection";
 
 import { getCurriculumSubjectGroups } from "../../api/academicCatalogApi";
 import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
@@ -51,15 +52,6 @@ function AcademicCatalogPage() {
     string | null
   >(null);
 
-  const [activeRequirementGroupId, setActiveRequirementGroupId] = useState<
-    number | null
-  >(null);
-  const [selectedSemesterNumber, setSelectedSemesterNumber] = useState<
-    number | null
-  >(null);
-
-  const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>([]);
-
   const [assessmentEvents, setAssessmentEvents] = useState<
     AssessmentEventResponse[]
   >([]);
@@ -70,6 +62,19 @@ function AcademicCatalogPage() {
   const [selectedEventTypes, setSelectedEventTypes] = useState<
     AssessmentEventType[]
   >(defaultSelectedEventTypes);
+
+  const {
+    activeRequirementGroupId,
+    selectedSemesterNumber,
+    selectedSubjectIds,
+    availableSubjects,
+    selectedSubjects,
+    selectRequirementGroup,
+    selectSemester,
+    toggleSubject,
+    removeSubject,
+    resetSubjectSelection,
+  } = useSubjectSelection(subjectGroups, handleSelectedSubjectIdsChange);
 
   const selectedCurriculum = curricula.find(
     (curriculum) => curriculum.id === selectedCurriculumId,
@@ -82,37 +87,6 @@ function AcademicCatalogPage() {
           { length: selectedCurriculum.totalSemesters },
           (_, index) => index + 1,
         );
-
-  const visibleSubjectGroups = subjectGroups.filter((group) => {
-    if (activeRequirementGroupId === null) {
-      return true;
-    }
-
-    return group.requirementGroupId === activeRequirementGroupId;
-  });
-
-  const subjectsFromVisibleGroups = visibleSubjectGroups.flatMap(
-    (group) => group.subjects,
-  );
-
-  const semesterFilteredSubjects = subjectsFromVisibleGroups.filter(
-    (subject) => {
-      if (selectedSemesterNumber === null) {
-        return true;
-      }
-
-      return subject.recommendedSemester === selectedSemesterNumber;
-    },
-  );
-
-  const availableSubjects = semesterFilteredSubjects.filter(
-    (subject) => !selectedSubjectIds.includes(subject.subjectId),
-  );
-
-  const allSubjects = subjectGroups.flatMap((group) => group.subjects);
-  const selectedSubjects = allSubjects.filter((subject) =>
-    selectedSubjectIds.includes(subject.subjectId),
-  );
 
   const visibleAssessmentEvents = assessmentEvents.filter((assessmentEvent) =>
     selectedEventTypes.includes(assessmentEvent.eventType),
@@ -179,52 +153,28 @@ function AcademicCatalogPage() {
   }, [selectedSubjectIds]);
 
   function handleUniversityChange(nextUniversityId: number | null): void {
-    resetSubjectSelection();
+    resetSubjectWorkflow();
     selectUniversity(nextUniversityId);
   }
 
   function handleFacultyChange(nextFacultyId: number | null): void {
-    resetSubjectSelection();
+    resetSubjectWorkflow();
     selectFaculty(nextFacultyId);
   }
 
   function handleProgramChange(nextProgramId: number | null): void {
-    resetSubjectSelection();
+    resetSubjectWorkflow();
     selectProgram(nextProgramId);
   }
 
   function handleCurriculumChange(nextCurriculumId: number | null): void {
-    resetSubjectSelection();
+    resetSubjectWorkflow();
 
     if (nextCurriculumId !== null) {
       setIsLoadingSubjectGroups(true);
     }
 
     selectCurriculum(nextCurriculumId);
-  }
-
-  function handleRequirementGroupChange(
-    requirementGroupId: number | null,
-  ): void {
-    setActiveRequirementGroupId(requirementGroupId);
-  }
-
-  function handleSemesterChange(semesterNumber: number | null): void {
-    setSelectedSemesterNumber(semesterNumber);
-  }
-
-  function handleSubjectToggle(subjectId: number): void {
-    const nextSubjectIds = selectedSubjectIds.includes(subjectId)
-      ? selectedSubjectIds.filter((id) => id !== subjectId)
-      : [...selectedSubjectIds, subjectId];
-
-    applySelectedSubjectIds(nextSubjectIds);
-  }
-
-  function handleSubjectRemove(subjectId: number): void {
-    const nextSubjectIds = selectedSubjectIds.filter((id) => id !== subjectId);
-
-    applySelectedSubjectIds(nextSubjectIds);
   }
 
   function handleEventTypeToggle(eventType: AssessmentEventType): void {
@@ -237,28 +187,12 @@ function AcademicCatalogPage() {
     });
   }
 
-  function applySelectedSubjectIds(nextSubjectIds: number[]): void {
-    setSelectedSubjectIds(nextSubjectIds);
-    setAssessmentEventErrorMessage(null);
-
-    if (nextSubjectIds.length === 0) {
-      setAssessmentEvents([]);
-      setIsLoadingAssessmentEvents(false);
-      return;
-    }
-
-    setAssessmentEvents([]);
-    setIsLoadingAssessmentEvents(true);
-  }
-
-  function resetSubjectSelection(): void {
+  function resetSubjectWorkflow(): void {
     setSubjectGroups([]);
     setSubjectGroupErrorMessage(null);
     setIsLoadingSubjectGroups(false);
-    setActiveRequirementGroupId(null);
-    setSelectedSemesterNumber(null);
-    setSelectedSubjectIds([]);
 
+    resetSubjectSelection();
     resetAssessmentEventSelection();
   }
 
@@ -267,6 +201,12 @@ function AcademicCatalogPage() {
     setAssessmentEventErrorMessage(null);
     setIsLoadingAssessmentEvents(false);
     setSelectedEventTypes([...defaultSelectedEventTypes]);
+  }
+
+  function handleSelectedSubjectIdsChange(nextSubjectIds: number[]): void {
+    setAssessmentEvents([]);
+    setAssessmentEventErrorMessage(null);
+    setIsLoadingAssessmentEvents(nextSubjectIds.length > 0);
   }
 
   return (
@@ -312,10 +252,10 @@ function AcademicCatalogPage() {
             selectedSubjects={selectedSubjects}
             isLoadingSubjectGroups={isLoadingSubjectGroups}
             subjectGroupErrorMessage={subjectGroupErrorMessage}
-            onRequirementGroupChange={handleRequirementGroupChange}
-            onSemesterChange={handleSemesterChange}
-            onSubjectToggle={handleSubjectToggle}
-            onSubjectRemove={handleSubjectRemove}
+            onRequirementGroupChange={selectRequirementGroup}
+            onSemesterChange={selectSemester}
+            onSubjectToggle={toggleSubject}
+            onSubjectRemove={removeSubject}
           >
             <AssessmentEventSection
               selectedSubjectCount={selectedSubjectIds.length}
