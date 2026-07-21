@@ -1,20 +1,9 @@
 import { useEffect, useState } from "react";
+import useAcademicCatalogSelection from "../../hooks/useAcademicCatalogSelection";
 
-import {
-  getCurriculaByProgram,
-  getCurriculumSubjectGroups,
-  getFacultiesByUniversity,
-  getProgramsByFaculty,
-  getUniversities,
-} from "../../api/academicCatalogApi";
+import { getCurriculumSubjectGroups } from "../../api/academicCatalogApi";
 import { getAssessmentEventsBySubjectIds } from "../../api/assessmentEventApi";
-import {
-  type CurriculumResponse,
-  type CurriculumSubjectGroupResponse,
-  type FacultyResponse,
-  type ProgramResponse,
-  type UniversityResponse,
-} from "../../types/academicCatalog";
+import { type CurriculumSubjectGroupResponse } from "../../types/academicCatalog";
 import type { AssessmentEventType } from "../../types/academicEnums";
 import type { AssessmentEventResponse } from "../../types/assessmentEvent";
 
@@ -30,42 +19,28 @@ const defaultSelectedEventTypes: AssessmentEventType[] = [
 ];
 
 function AcademicCatalogPage() {
-  const [universities, setUniversities] = useState<UniversityResponse[]>([]);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<
-    number | null
-  >(null);
-  const [isLoadingUniversities, setIsLoadingUniversities] =
-    useState<boolean>(true);
-  const [universityErrorMessage, setUniversityErrorMessage] = useState<
-    string | null
-  >(null);
-
-  const [faculties, setFaculties] = useState<FacultyResponse[]>([]);
-  const [selectedFacultyId, setSelectedFacultyId] = useState<number | null>(
-    null,
-  );
-  const [isLoadingFaculties, setIsLoadingFaculties] = useState<boolean>(false);
-  const [facultyErrorMessage, setFacultyErrorMessage] = useState<string | null>(
-    null,
-  );
-
-  const [programs, setPrograms] = useState<ProgramResponse[]>([]);
-  const [selectedProgramId, setSelectedProgramId] = useState<number | null>(
-    null,
-  );
-  const [isLoadingPrograms, setIsLoadingPrograms] = useState<boolean>(false);
-  const [programErrorMessage, setProgramErrorMessage] = useState<string | null>(
-    null,
-  );
-
-  const [curricula, setCurricula] = useState<CurriculumResponse[]>([]);
-  const [selectedCurriculumId, setSelectedCurriculumId] = useState<
-    number | null
-  >(null);
-  const [isLoadingCurricula, setIsLoadingCurricula] = useState<boolean>(false);
-  const [curriculumErrorMessage, setCurriculumErrorMessage] = useState<
-    string | null
-  >(null);
+  const {
+    universities,
+    faculties,
+    programs,
+    curricula,
+    selectedUniversityId,
+    selectedFacultyId,
+    selectedProgramId,
+    selectedCurriculumId,
+    isLoadingUniversities,
+    isLoadingFaculties,
+    isLoadingPrograms,
+    isLoadingCurricula,
+    universityErrorMessage,
+    facultyErrorMessage,
+    programErrorMessage,
+    curriculumErrorMessage,
+    selectUniversity,
+    selectFaculty,
+    selectProgram,
+    selectCurriculum,
+  } = useAcademicCatalogSelection();
 
   const [subjectGroups, setSubjectGroups] = useState<
     CurriculumSubjectGroupResponse[]
@@ -144,88 +119,6 @@ function AcademicCatalogPage() {
   );
 
   useEffect(() => {
-    getUniversities()
-      .then((loadedUniversities) => {
-        setUniversities(loadedUniversities);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error) {
-          setUniversityErrorMessage(error.message);
-        } else {
-          setUniversityErrorMessage(
-            "Unknown error while loading universities.",
-          );
-        }
-      })
-      .finally(() => {
-        setIsLoadingUniversities(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    if (selectedUniversityId === null) {
-      return;
-    }
-
-    getFacultiesByUniversity(selectedUniversityId)
-      .then((loadedFaculties) => {
-        setFaculties(loadedFaculties);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error) {
-          setFacultyErrorMessage(error.message);
-        } else {
-          setFacultyErrorMessage("Unknown error while loading faculties.");
-        }
-      })
-      .finally(() => {
-        setIsLoadingFaculties(false);
-      });
-  }, [selectedUniversityId]);
-
-  useEffect(() => {
-    if (selectedFacultyId === null) {
-      return;
-    }
-
-    getProgramsByFaculty(selectedFacultyId)
-      .then((loadedPrograms) => {
-        setPrograms(loadedPrograms);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error) {
-          setProgramErrorMessage(error.message);
-        } else {
-          setProgramErrorMessage("Unknown error while loading programs.");
-        }
-      })
-      .finally(() => {
-        setIsLoadingPrograms(false);
-      });
-  }, [selectedFacultyId]);
-
-  useEffect(() => {
-    if (selectedProgramId === null) {
-      return;
-    }
-
-    getCurriculaByProgram(selectedProgramId)
-      .then((loadedCurricula) => {
-        setCurricula(loadedCurricula);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error) {
-          setCurriculumErrorMessage(error.message);
-        } else {
-          setCurriculumErrorMessage("Unknown error while loading curricula.");
-        }
-      })
-      .finally(() => {
-        setIsLoadingCurricula(false);
-      });
-  }, [selectedProgramId]);
-
-  useEffect(() => {
     if (selectedCurriculumId === null) {
       return;
     }
@@ -286,51 +179,28 @@ function AcademicCatalogPage() {
   }, [selectedSubjectIds]);
 
   function handleUniversityChange(nextUniversityId: number | null): void {
-    resetFacultySelection();
-
-    if (nextUniversityId === null) {
-      setSelectedUniversityId(null);
-      return;
-    }
-
-    setIsLoadingFaculties(true);
-    setSelectedUniversityId(nextUniversityId);
+    resetSubjectSelection();
+    selectUniversity(nextUniversityId);
   }
 
   function handleFacultyChange(nextFacultyId: number | null): void {
-    resetProgramSelection();
-
-    if (nextFacultyId === null) {
-      setSelectedFacultyId(null);
-      return;
-    }
-
-    setIsLoadingPrograms(true);
-    setSelectedFacultyId(nextFacultyId);
+    resetSubjectSelection();
+    selectFaculty(nextFacultyId);
   }
 
   function handleProgramChange(nextProgramId: number | null): void {
-    resetCurriculumSelection();
-
-    if (nextProgramId === null) {
-      setSelectedProgramId(null);
-      return;
-    }
-
-    setIsLoadingCurricula(true);
-    setSelectedProgramId(nextProgramId);
+    resetSubjectSelection();
+    selectProgram(nextProgramId);
   }
 
   function handleCurriculumChange(nextCurriculumId: number | null): void {
     resetSubjectSelection();
 
-    if (nextCurriculumId === null) {
-      setSelectedCurriculumId(null);
-      return;
+    if (nextCurriculumId !== null) {
+      setIsLoadingSubjectGroups(true);
     }
 
-    setIsLoadingSubjectGroups(true);
-    setSelectedCurriculumId(nextCurriculumId);
+    selectCurriculum(nextCurriculumId);
   }
 
   function handleRequirementGroupChange(
@@ -379,33 +249,6 @@ function AcademicCatalogPage() {
 
     setAssessmentEvents([]);
     setIsLoadingAssessmentEvents(true);
-  }
-
-  function resetFacultySelection(): void {
-    setSelectedFacultyId(null);
-    setFaculties([]);
-    setFacultyErrorMessage(null);
-    setIsLoadingFaculties(false);
-
-    resetProgramSelection();
-  }
-
-  function resetProgramSelection(): void {
-    setSelectedProgramId(null);
-    setPrograms([]);
-    setProgramErrorMessage(null);
-    setIsLoadingPrograms(false);
-
-    resetCurriculumSelection();
-  }
-
-  function resetCurriculumSelection(): void {
-    setSelectedCurriculumId(null);
-    setCurricula([]);
-    setCurriculumErrorMessage(null);
-    setIsLoadingCurricula(false);
-
-    resetSubjectSelection();
   }
 
   function resetSubjectSelection(): void {
