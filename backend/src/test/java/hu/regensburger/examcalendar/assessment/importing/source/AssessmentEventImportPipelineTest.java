@@ -380,14 +380,14 @@ class AssessmentEventImportPipelineTest {
 
     @Test
     void propagatesSourceAdapterFailure() {
-        RuntimeException failure =
-                new RuntimeException("Could not read source");
+        SourceReadException failure =
+                new SourceReadException("Could not read source");
 
         when(sourceAdapter.read())
                 .thenThrow(failure);
 
-        RuntimeException thrown = assertThrows(
-                RuntimeException.class,
+        SourceReadException thrown = assertThrows(
+                SourceReadException.class,
                 () -> pipeline.importFrom(sourceAdapter)
         );
 
